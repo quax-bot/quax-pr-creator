@@ -9,6 +9,7 @@ gh workflow run open-pr.yml -R quax-bot/quax-pr-creator \
 
 Required inputs: `branch`, `title`, `body`. Optional: `base` (default `master`).
 If a pull request is already open for the branch, nothing is created.
+It also refuses to open one when a commit of the branch has a Claude author, committer, trailer or signature.
 
 ## Setup
 

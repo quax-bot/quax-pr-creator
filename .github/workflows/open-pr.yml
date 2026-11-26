@@ -43,6 +43,24 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           [ -z "$url" ] || echo "Already open: $url"
 
+      # Commits must be teskann's and the bot's alone: no Claude identity, trailer or signature
+      - name: Refuse commits made as Claude
+        if: steps.existing.outputs.url == ''
+        run: |
+          rejected=$(gh api "repos/$UPSTREAM/compare/$BASE...$FORK_OWNER:$BRANCH" --jq '
+            .commits[]
+            | select(
+                ([.commit.author.name, .commit.author.email, .commit.committer.name, .commit.committer.email]
+                  | join(" ") | test("claude|anthropic"; "i"))
+                or (.commit.message | split("\n") | any(test("^[A-Za-z-]+:.*(claude|anthropic)"; "i")))
+                or .commit.verification.signature != null)
+            | "\(.sha[:7]) \(.commit.message | split("\n")[0])"')
+          if [ -n "$rejected" ]; then
+            echo "::error::These commits carry a Claude author, committer, trailer or signature:"
+            echo "$rejected"
+            exit 1
+          fi
+
       - name: Open the pull request
         if: steps.existing.outputs.url == ''
         run: |
